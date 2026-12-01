@@ -5,6 +5,7 @@ package com.ecommerce.ecommerce.service;
 import com.ecommerce.ecommerce.dto.requestDto.ProductRequestDTO;
 import com.ecommerce.ecommerce.dto.responseDto.ProductResponseDTO;
 import com.ecommerce.ecommerce.entity.Products;
+import com.ecommerce.ecommerce.exception.DuplicateResourceFoundException;
 import com.ecommerce.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.ecommerce.mapper.ProductMapper;
 import com.ecommerce.ecommerce.repositry.ProductRepositry;
@@ -26,10 +27,15 @@ public class ProductService {
     }
 
     // Save Product
-    public ProductResponseDTO saveProduct(@RequestBody ProductRequestDTO productRequestDTO) {
+    public ProductResponseDTO saveProduct(ProductRequestDTO productRequestDTO) {
+        if (productRepository.existsByNameIgnoreCase(productRequestDTO.getName())) {
+            throw new DuplicateResourceFoundException(
+                    "Product already exists with name: " + productRequestDTO.getName());
+        }
+
         Products products = ProductMapper.ReqDtoToEntity(productRequestDTO);
         Products savedProducts = productRepository.save(products);
-        return ProductMapper.EntityToResponse(products);
+        return ProductMapper.EntityToResponse(savedProducts);
     }
 
     // Get All Products
@@ -53,6 +59,11 @@ public class ProductService {
 
         Products existingProduct = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+
+        if (productRepository.existsByNameIgnoreCaseAndIdNot(updatedProduct.getName(), id)) {
+            throw new DuplicateResourceFoundException(
+                    "Product already exists with name: " + updatedProduct.getName());
+        }
 
         existingProduct.setName(updatedProduct.getName());
         existingProduct.setDescription(updatedProduct.getDescription());

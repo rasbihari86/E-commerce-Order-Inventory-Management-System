@@ -3,6 +3,7 @@ package com.ecommerce.ecommerce.service;
 import com.ecommerce.ecommerce.dto.requestDto.CustomerRequestDTO;
 import com.ecommerce.ecommerce.dto.responseDto.CustomerResponseDTO;
 import com.ecommerce.ecommerce.entity.Customers;
+import com.ecommerce.ecommerce.exception.DuplicateResourceFoundException;
 import com.ecommerce.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.ecommerce.mapper.CustomerMapper;
 import com.ecommerce.ecommerce.repositry.CustomerRepositry;
@@ -23,6 +24,11 @@ public class CustomerService {
 
     public CustomerResponseDTO saveCustomer(CustomerRequestDTO dto) {
         Customers customer = CustomerMapper.toEntity(dto);
+
+        if(existsByEmail(customer)){
+            throw new DuplicateResourceFoundException("Student with email " + customer.getEmail()
+                    + " already exists");
+        }
 
         Customers savedCustomer = customerRepositry.save(customer);
 
@@ -66,7 +72,9 @@ public class CustomerService {
 
         customerRepositry.delete(customer);
     }
-
+    public boolean existsByEmail(Customers customers){
+        return  customerRepositry.existsByEmail(customers.getEmail());
+    }
 
 
 }
